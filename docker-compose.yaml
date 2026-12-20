@@ -1,3 +1,9 @@
+x-logging: &default-logging
+    driver: json-file
+    options:
+        max-size: "10m"
+        max-file: "3"
+
 services:
     website-development:
         container_name: indonesian-emergency-sound-classification-website-development
@@ -10,20 +16,26 @@ services:
             target: development
 
         env_file:
-            - .env
+            - path: .env
+              required: false
 
         environment:
-            - PORT=${WEBSITE_PORT}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL}
+            - PORT=${WEBSITE_PORT:-3000}
+            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         volumes:
             - ./website/src:/app/src
             - ./website/public:/app/public
 
-        restart: always
+        init: true
+        restart: unless-stopped
+        logging: *default-logging
 
         ports:
-            - ${WEBSITE_PORT}:${WEBSITE_PORT}
+            - "${WEBSITE_PORT:-3000}:${WEBSITE_PORT:-3000}"
+
+        networks:
+            - app_network
 
     website-production:
         container_name: indonesian-emergency-sound-classification-website-production
@@ -35,19 +47,30 @@ services:
             context: ./website
             target: production
             args:
-                - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL}
+                NEXT_PUBLIC_CLASSIFICATION_URL: ${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         env_file:
-            - .env
+            - path: .env
+              required: false
 
         environment:
-            - PORT=${WEBSITE_PORT}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL}
+            - PORT=${WEBSITE_PORT:-3000}
+            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
-        restart: always
+        depends_on:
+            server-production:
+                condition: service_healthy
+
+        init: true
+        restart: unless-stopped
+        stop_grace_period: 10s
+        mem_limit: 512m
+        security_opt:
+            - no-new-privileges:true
+        logging: *default-logging
 
         ports:
-            - ${WEBSITE_PORT}:${WEBSITE_PORT}
+            - "${WEBSITE_PORT:-3000}:${WEBSITE_PORT:-3000}"
 
         networks:
             - app_network
@@ -61,20 +84,33 @@ services:
         build:
             context: ./server
             target: development
+            args:
+                SERVER_MODEL_URL: ${SERVER_MODEL_URL:-}
 
         env_file:
-            - .env
+            - path: .env
+              required: false
 
         environment:
-            - PORT=${SERVER_PORT}
+            - PORT=${SERVER_PORT:-3001}
+            - CORS_ORIGINS=${CORS_ORIGINS:-}
+            - MODEL_PATH=${MODEL_PATH:-/app/model.h5}
 
         volumes:
             - ./server/src:/app/src
+            - ./server/data:/app/data
+            # Uncomment below if providing model.h5 locally instead of via SERVER_MODEL_URL:
+            # - ./server/model.h5:/app/model.h5:ro
 
-        restart: always
+        init: true
+        restart: unless-stopped
+        logging: *default-logging
 
         ports:
-            - ${SERVER_PORT}:${SERVER_PORT}
+            - "${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
+
+        networks:
+            - app_network
 
     server-production:
         container_name: indonesian-emergency-sound-classification-server-production
@@ -85,20 +121,40 @@ services:
         build:
             context: ./server
             target: production
+            args:
+                SERVER_MODEL_URL: ${SERVER_MODEL_URL:-}
 
         env_file:
-            - .env
+            - path: .env
+              required: false
 
         environment:
-            - PORT=${SERVER_PORT}
+            - PORT=${SERVER_PORT:-3001}
+            - CORS_ORIGINS=${CORS_ORIGINS:-}
+            - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
+            - MODEL_PATH=${MODEL_PATH:-/app/model.h5}
 
-        restart: always
+        volumes:
+            - server_data:/app/data
+            # Uncomment below if providing model.h5 locally instead of via SERVER_MODEL_URL:
+            # - ./server/model.h5:/app/model.h5:ro
+
+        init: true
+        restart: unless-stopped
+        stop_grace_period: 15s
+        mem_limit: 2g
+        security_opt:
+            - no-new-privileges:true
+        logging: *default-logging
 
         ports:
-            - ${SERVER_PORT}:${SERVER_PORT}
+            - "${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
 
         networks:
             - app_network
+
+volumes:
+    server_data:
 
 networks:
     app_network:

@@ -1,1 +1,15 @@
+.venv/
 venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+tests/
+data/
+.env
+.env.*
+.git/
+*.md
+requirements-dev.txt
+pytest.ini
+model.h5

@@ -1,5 +1,13 @@
 node_modules/
 .next/
+out/
+build/
+coverage/
 .git/
-*.md
 .vscode/
+*.md
+*.tsbuildinfo
+.env*.local
+src/__tests__/
+vitest.config.mts
+vitest.setup.ts

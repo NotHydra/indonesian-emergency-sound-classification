@@ -13,7 +13,7 @@ class ModelManager:
 
     _instance: Optional["ModelManager"] = None
     _model: Optional[keras.Model] = None
-    _model_path: str = "model.h5"
+    _model_path: str = os.getenv("MODEL_PATH", "model.h5")
     _is_loaded: bool = False
 
     def __new__(cls) -> "ModelManager":

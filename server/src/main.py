@@ -12,15 +12,26 @@ load_dotenv()
 HistoryLogger.ensure_initialized()
 
 
+_DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "https://ambulance.demo.irswanda.com",
+    "https://www.ambulance.demo.irswanda.com",
+]
+
+
+def _get_cors_origins() -> list[str]:
+    raw_origins = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw_origins:
+        return _DEFAULT_CORS_ORIGINS
+    origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    return origins or _DEFAULT_CORS_ORIGINS
+
+
 app: FastAPI = FastAPI(root_path="/api")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "https://ambulance.demo.irswanda.com",
-        "https://www.ambulance.demo.irswanda.com",
-    ],
+    allow_origins=_get_cors_origins(),
     allow_credentials=True,
     allow_methods=["POST", "GET"],
     allow_headers=["*"],
@@ -51,4 +62,4 @@ async def health_check() -> dict:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT")))
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "3001")))

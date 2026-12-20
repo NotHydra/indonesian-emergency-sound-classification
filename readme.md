@@ -34,13 +34,17 @@ $ docker compose --profile development up
 ```
 
 ```bash
-# Production
-$ docker compose --profile production up --build
+# Production (recommended standalone Compose file)
+$ docker compose -f docker-compose.production.yaml up -d --build
 
-# or
-
-$ docker compose --profile production up
+# Or via profiles in docker-compose.yaml
+$ docker compose --profile production up -d --build
 ```
+
+> **Production Model & Data Notes:**
+> - Set `SERVER_MODEL_URL` in `.env` to download `model.h5` during image build, **or** uncomment the `./server/model.h5:/app/model.h5:ro` volume mount in `docker-compose.production.yaml` when supplying the model locally.
+> - Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`).
+> - Set `CORS_ORIGINS` (comma-separated) in `.env` if deploying under a custom frontend domain.
 
 ## Testing & Verification
 
