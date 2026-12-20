@@ -62,6 +62,9 @@ CMD ["sh", "-c", "exec uvicorn main:app --app-dir src --host 0.0.0.0 --port ${PO
 
 FROM base AS production
 
+LABEL org.opencontainers.image.source="https://github.com/NotHydra/indonesian-emergency-sound-classification" \
+      org.opencontainers.image.description="FastAPI + TensorFlow/Keras CNN API server for Indonesian emergency sound classification"
+
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

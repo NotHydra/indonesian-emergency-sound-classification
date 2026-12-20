@@ -38,6 +38,7 @@ services:
             - app_network
 
     website-production:
+        image: ghcr.io/${GHCR_OWNER:-nothydra}/indonesian-emergency-sound-classification-website:${IMAGE_TAG:-latest}
         container_name: indonesian-emergency-sound-classification-website-production
 
         profiles:
@@ -113,6 +114,7 @@ services:
             - app_network
 
     server-production:
+        image: ghcr.io/${GHCR_OWNER:-nothydra}/indonesian-emergency-sound-classification-server:${IMAGE_TAG:-latest}
         container_name: indonesian-emergency-sound-classification-server-production
 
         profiles:

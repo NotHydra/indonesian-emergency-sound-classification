@@ -34,17 +34,26 @@ $ docker compose --profile development up
 ```
 
 ```bash
-# Production (recommended standalone Compose file)
+# Production using prebuilt GHCR images (recommended for VPS — no build on server)
+$ docker compose -f docker-compose.production.yaml pull
+$ docker compose -f docker-compose.production.yaml up -d --no-build
+
+# Or build locally from source
 $ docker compose -f docker-compose.production.yaml up -d --build
 
 # Or via profiles in docker-compose.yaml
 $ docker compose --profile production up -d --build
 ```
 
-> **Production Model & Data Notes:**
-> - Set `SERVER_MODEL_URL` in `.env` to download `model.h5` during image build, **or** uncomment the `./server/model.h5:/app/model.h5:ro` volume mount in `docker-compose.production.yaml` when supplying the model locally.
-> - Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`).
-> - Set `CORS_ORIGINS` (comma-separated) in `.env` if deploying under a custom frontend domain.
+> **Production Model, GHCR & Data Notes:**
+> - **Prebuilt Images (GHCR):** Published automatically on `master`/`main` pushes and `v*.*.*` tags via `.github/workflows/publish-ghcr.yml`:
+>   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-server:latest`
+>   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-website:latest`
+>   - Pin a release or commit SHA via `IMAGE_TAG=v1.0.0` or `IMAGE_TAG=sha-<shortsha>` in `.env`.
+>   - Configure the GitHub Repository Variable `NEXT_PUBLIC_CLASSIFICATION_URL` (Settings → Secrets and variables → Actions → Variables) so the GHCR website image bakes in your production API URL.
+> - **CNN Model (`model.h5`):** GHCR images do not bundle the private CNN model. On your VPS, uncomment `./server/model.h5:/app/model.h5:ro` in `docker-compose.production.yaml` (or set `SERVER_MODEL_URL` in `.env` when building locally from source).
+> - **Persistent History:** Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`).
+> - **CORS:** Set `CORS_ORIGINS` (comma-separated) in `.env` if deploying under a custom frontend domain.
 
 ## Testing & Verification
 

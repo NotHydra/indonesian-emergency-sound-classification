@@ -41,6 +41,9 @@ RUN npm run build
 
 FROM base AS production
 
+LABEL org.opencontainers.image.source="https://github.com/NotHydra/indonesian-emergency-sound-classification" \
+      org.opencontainers.image.description="Next.js standalone web interface for Indonesian emergency sound classification"
+
 ENV NODE_ENV=production \
     HOSTNAME="0.0.0.0" \
     PORT=3000
