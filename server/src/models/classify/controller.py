@@ -2,10 +2,11 @@ import os
 import tempfile
 import time
 from io import BytesIO
+from typing import Optional, Tuple
 
 import librosa
 import numpy as np
-from fastapi import APIRouter, File, UploadFile, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from pydub import AudioSegment
 
 from common.enums.response import ResponseStatusEnum
@@ -13,6 +14,7 @@ from model_manager import model_manager
 from utilities.history import HistoryLogger
 from utilities.logger import Logger
 from utilities.response import Response
+from utilities.submitter import collect_submitter_context
 
 # Configuration
 MAX_FILE_SIZE_MB = 10
@@ -75,16 +77,17 @@ async def convert_to_wav(file_content: bytes, original_format: str) -> BytesIO:
 
 async def load_and_extract_spectrogram(
     audio_data: BytesIO, n_mels: int = 128, n_fft: int = 1024, hop_length: int = 512
-) -> np.ndarray:
-    """Extract mel spectrogram from audio data."""
+) -> Tuple[np.ndarray, Optional[float]]:
+    """Extract mel spectrogram and audio duration (seconds) from audio data."""
     y, sr = librosa.load(audio_data, sr=None)
+    duration_sec = float(len(y) / sr) if sr and sr > 0 else None
 
     mel_spec: np.ndarray = librosa.feature.melspectrogram(
         y=y, sr=sr, n_fft=n_fft, hop_length=hop_length, n_mels=n_mels
     )
     mel_spec_db: np.ndarray = librosa.power_to_db(mel_spec, ref=np.max)
 
-    return mel_spec_db
+    return mel_spec_db, duration_sec
 
 
 def get_file_extension(filename: str) -> str:
@@ -99,23 +102,30 @@ router: APIRouter = APIRouter(prefix="/classify", tags=["Classify"])
 
 
 @router.post("/")
-async def upload_file(request: Request, file: UploadFile = File(...)):
+async def upload_file(
+    request: Request,
+    file: UploadFile = File(...),
+    metadata: Optional[str] = Form(default=None),
+):
     """
     Classify an audio file to detect ambulance sirens.
 
     Args:
-        request: FastAPI Request object (for client IP and headers)
+        request: FastAPI Request object (for client IP, proxy/geo headers, and UA)
         file: Audio file to classify (WAV, MP3, WebM, OGG, M4A)
+        metadata: Optional JSON string with client-side anonymous telemetry & context
 
     Returns:
         Classification result with confidence score
     """
     
     start_time = time.time()
+    audio_duration_sec: Optional[float] = None
     
-    # Extract client information
-    client_ip = request.client.host if request.client else "unknown"
-    user_agent = request.headers.get("user-agent", "unknown")
+    # Extract comprehensive server-side & client-side submitter context
+    submitter_context = await collect_submitter_context(request, metadata)
+    client_ip = submitter_context["ip"]["ip_address"]
+    user_agent = submitter_context["ua"]["user_agent"]
     
     try:
         Logger.debug(f"[/api/classify] Received file: {file.filename}")
@@ -144,6 +154,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                 success=False,
                 error_message=error_msg,
                 processing_time_ms=processing_time,
+                audio_duration_sec=audio_duration_sec,
+                submitter_context=submitter_context,
             )
             
             return Response[None](
@@ -170,6 +182,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                 success=False,
                 error_message=error_msg,
                 processing_time_ms=processing_time,
+                audio_duration_sec=audio_duration_sec,
+                submitter_context=submitter_context,
             )
             
             return Response[None](
@@ -195,6 +209,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                 success=False,
                 error_message=error_msg,
                 processing_time_ms=processing_time,
+                audio_duration_sec=audio_duration_sec,
+                submitter_context=submitter_context,
             )
             
             return Response[None](
@@ -228,6 +244,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                     success=False,
                     error_message=error_msg,
                     processing_time_ms=processing_time,
+                    submitter_context=submitter_context,
                 )
                 
                 return Response[None](
@@ -244,7 +261,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
         Logger.debug("[/api/classify] Extracting spectrogram")
         X = []
         max_time_steps: int = 128
-        spectrogram: np.ndarray = await load_and_extract_spectrogram(audio_data)
+        spectrogram, audio_duration_sec = await load_and_extract_spectrogram(audio_data)
         
         if spectrogram.shape[1] < max_time_steps:
             pad_width: int = max_time_steps - spectrogram.shape[1]
@@ -282,6 +299,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                 success=False,
                 error_message=error_msg,
                 processing_time_ms=processing_time,
+                audio_duration_sec=audio_duration_sec,
+                submitter_context=submitter_context,
             )
             
             return Response[None](
@@ -317,6 +336,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
             classification_result=is_ambulance,
             confidence=confidence,
             processing_time_ms=processing_time,
+            audio_duration_sec=audio_duration_sec,
+            submitter_context=submitter_context,
         )
 
         # Return response with confidence scores
@@ -347,6 +368,8 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
                 success=False,
                 error_message=str(e),
                 processing_time_ms=processing_time,
+                audio_duration_sec=audio_duration_sec,
+                submitter_context=submitter_context,
             )
         
         except Exception as log_error:

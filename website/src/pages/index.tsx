@@ -3,6 +3,7 @@
 import { SampleAudioPicker } from "@/components/SampleAudioPicker";
 import { SAMPLE_AUDIO_FILES, SampleAudioItem } from "@/data/sampleAudio";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { collectSubmitterMetadata, SubmissionInputSource } from "@/utilities/submitterMetadata";
 import axios from "axios";
 import Head from "next/head";
 import { ChangeEvent, DragEvent, SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -320,8 +321,15 @@ export default function Home(): JSX.Element {
                 audioFileName = getRecordingFileName(audioBlob.type);
             }
 
+            const inputSource: SubmissionInputSource = activeTab === "record" ? "record" : selectedSampleId ? "sample" : "upload";
+            const metadata = await collectSubmitterMetadata({
+                inputSource,
+                sampleId: activeTab === "upload" ? selectedSampleId : null,
+            });
+
             const formData = new FormData();
             formData.append("file", audioData, audioFileName);
+            formData.append("metadata", JSON.stringify(metadata));
 
             const response = await axios.post<ApiResponse>(classificationURL, formData, {
                 headers: {
@@ -755,6 +763,7 @@ export default function Home(): JSX.Element {
                             - Indonesian Emergency Sound Classification - All Rights Reserved
                         </strong>
                     </p>
+                    <p className="footer-notice">Anonymous usage, device, and network metadata is logged for research and demo analytics.</p>
                 </div>
             </footer>
         </>

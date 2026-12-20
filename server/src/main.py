@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from model_manager import model_manager
 from models.classify.controller import router as classify_router
+from utilities.history import HistoryLogger
 
 load_dotenv()
+HistoryLogger.ensure_initialized()
 
 
 app: FastAPI = FastAPI(root_path="/api")

@@ -4,4 +4,7 @@ venv
 **/*.h5
 
 **/*.json
+**/*.db
+**/*.db-shm
+**/*.db-wal
 **/__pycache__
