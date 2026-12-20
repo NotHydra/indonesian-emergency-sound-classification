@@ -95,7 +95,7 @@ export function SampleAudioPicker({
     };
 
     return (
-        <div className="sample-section">
+        <div className="sample-section" data-guided-tour="home-samples">
             <div className="sample-divider">
                 <span>Or try a sample audio</span>
             </div>

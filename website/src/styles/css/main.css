@@ -1390,3 +1390,29 @@ body {
         width: 100%;
     }
 }
+
+/* Hero Top Toolbar & Intro Block */
+.hero-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 1rem 1.5rem 0;
+}
+
+.hero-intro {
+    text-align: center;
+    margin: 0 auto 2rem;
+    max-width: 720px;
+}
+
+@media (max-width: 768px) {
+    .hero-toolbar {
+        padding: 0.85rem 1rem 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-toolbar {
+        padding: 0.75rem 0.75rem 0;
+    }
+}

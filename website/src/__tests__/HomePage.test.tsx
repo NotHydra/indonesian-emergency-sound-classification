@@ -1,3 +1,4 @@
+import { GUIDED_TOUR_SEEN_STORAGE_KEY } from "@/components/guided-tour";
 import Home from "@/pages/index";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
@@ -18,7 +19,10 @@ describe("Home page end-to-end UI workflows", () => {
     beforeEach(() => {
         mockedAxiosPost.mockReset();
         window.localStorage.clear();
+        window.localStorage.setItem(GUIDED_TOUR_SEEN_STORAGE_KEY, "1");
         window.sessionStorage.clear();
+        window.scrollTo = vi.fn();
+        Element.prototype.scrollIntoView = vi.fn();
 
         globalThis.URL.createObjectURL = vi.fn(() => "blob:preview-url") as unknown as typeof URL.createObjectURL;
         globalThis.URL.revokeObjectURL = vi.fn() as unknown as typeof URL.revokeObjectURL;
@@ -35,6 +39,8 @@ describe("Home page end-to-end UI workflows", () => {
 
     afterEach(() => {
         globalThis.fetch = originalFetch;
+        document.querySelectorAll(".driver-popover, .driver-overlay").forEach((el) => el.remove());
+        document.body.classList.remove("driver-active", "driver-fade", "driver-simple");
         vi.restoreAllMocks();
     });
 
@@ -144,5 +150,37 @@ describe("Home page end-to-end UI workflows", () => {
         fireEvent.click(screen.getByRole("button", { name: /Record Audio/i }));
         expect(screen.getByText("Record live audio")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Start Recording/i })).toBeEnabled();
+    });
+
+    it("launches the interactive cross-tab guide from the hero Guide button and restores the starting tab", async () => {
+        render(<Home />);
+
+        const guideButton = await screen.findByRole("button", { name: "Start Interactive Guide" });
+        await waitFor(() => {
+            expect(guideButton).toHaveAttribute("aria-disabled", "false");
+        });
+
+        fireEvent.click(guideButton);
+
+        await waitFor(() => {
+            expect(document.querySelector(".driver-popover")).not.toBeNull();
+        });
+        expect(document.querySelector(".driver-popover-progress-text")?.textContent).toBe("1 of 6");
+
+        // Advance to Step 5 (Record Live Microphone Audio) and confirm automatic tab switch
+        for (let step = 2; step <= 5; step++) {
+            fireEvent.click(document.querySelector<HTMLButtonElement>(".driver-popover-next-btn")!);
+            await waitFor(() => {
+                expect(document.querySelector(".driver-popover-progress-text")?.textContent).toBe(`${step} of 6`);
+            });
+        }
+        expect(screen.getByText("Record live audio")).toBeInTheDocument();
+
+        // Skip finishes tour and returns cleanly to the initial Upload File tab
+        fireEvent.click(document.querySelector<HTMLButtonElement>(".driver-popover-skip-btn")!);
+        await waitFor(() => {
+            expect(document.querySelector(".driver-popover")).toBeNull();
+        });
+        expect(screen.getByText("Drop your audio file here or click to browse")).toBeInTheDocument();
     });
 });

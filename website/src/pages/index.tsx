@@ -1,5 +1,6 @@
 "use client";
 
+import { GuidedTourTrigger, HOME_GUIDED_TOUR, type GuidedTourStep } from "@/components/guided-tour";
 import { SampleAudioPicker } from "@/components/SampleAudioPicker";
 import { SAMPLE_AUDIO_FILES, SampleAudioItem } from "@/data/sampleAudio";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
@@ -260,6 +261,15 @@ export default function Home(): JSX.Element {
         setActiveTab(nextTab);
     };
 
+    const handleTourTabSwitch = useCallback((nextTab: string): void => {
+        if (nextTab === "upload" || nextTab === "record") {
+            setError(null);
+            setActiveTab(nextTab);
+        }
+    }, []);
+
+    const isTourStepEligible = useCallback((step: GuidedTourStep): boolean => step.tab !== "record" || isRecordingSupported, [isRecordingSupported]);
+
     // Recording handlers
     const handleStartRecording = async (): Promise<void> => {
         setError(null);
@@ -362,10 +372,21 @@ export default function Home(): JSX.Element {
                 <title>Indonesian Emergency Sound Classification</title>
             </Head>
 
-            <section className="hero home is-fullheight">
+            <main className="hero home is-fullheight">
+                <header className="hero-head hero-toolbar">
+                    <GuidedTourTrigger
+                        tour={HOME_GUIDED_TOUR}
+                        enabled={!isRecording && !showResult && !isLoading}
+                        activeTab={activeTab}
+                        onSwitchTab={handleTourTabSwitch}
+                        isStepEligible={isTourStepEligible}
+                        autoStartOnFirstVisit
+                    />
+                </header>
+
                 <div className="hero-body">
                     <div className="container">
-                        <div style={{ textAlign: "center", marginBottom: "2rem" }}>
+                        <div className="hero-intro" data-guided-tour="home-intro">
                             <h1 className="main-title">
                                 <i className="fas fa-ambulance" style={{ marginRight: "0.75rem" }}></i>
                                 Indonesian Emergency Sound Classification
@@ -375,7 +396,7 @@ export default function Home(): JSX.Element {
 
                         <div className="main-card">
                             {/* Tab Navigation */}
-                            <div className="tab-navigation">
+                            <div className="tab-navigation" data-guided-tour="home-tabs">
                                 <button
                                     type="button"
                                     className={`tab-button ${activeTab === "upload" ? "active" : ""}`}
@@ -405,7 +426,7 @@ export default function Home(): JSX.Element {
 
                             {/* Upload Tab */}
                             {activeTab === "upload" && (
-                                <div>
+                                <div data-guided-tour="home-upload-zone">
                                     <input
                                         ref={fileInputRef}
                                         type="file"
@@ -494,7 +515,7 @@ export default function Home(): JSX.Element {
 
                             {/* Record Tab */}
                             {activeTab === "record" && (
-                                <div className="recording-section">
+                                <div className="recording-section" data-guided-tour="home-record-panel">
                                     {!isRecordingSupported ? (
                                         <div className="error-message">
                                             <i className="fas fa-exclamation-triangle"></i>
@@ -639,7 +660,7 @@ export default function Home(): JSX.Element {
                             )}
 
                             {/* Submit Button */}
-                            <button type="button" className="btn-primary" onClick={handleSubmit} disabled={!canSubmit}>
+                            <button type="button" className="btn-primary" data-guided-tour="home-analyze-button" onClick={handleSubmit} disabled={!canSubmit}>
                                 {isLoading ? (
                                     <>
                                         <span className="loading-spinner"></span>
@@ -669,7 +690,7 @@ export default function Home(): JSX.Element {
                         </div>
                     </div>
                 </div>
-            </section>
+            </main>
 
             {/* Result Modal */}
             <div className={`result-modal ${showResult ? "is-active" : ""}`} role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
