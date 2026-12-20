@@ -1,6 +1,11 @@
 # Ignore artifacts:
+.next
 build
 coverage
+node_modules
+yarn.lock
+src/styles/css/
+src/styles/scss/
 
 # Ignore all HTML files:
 *.html
