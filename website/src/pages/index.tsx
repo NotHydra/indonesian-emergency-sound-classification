@@ -42,8 +42,10 @@ export default function Home(): JSX.Element {
     const [selectedSampleId, setSelectedSampleId] = useState<string | null>(null);
     const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
     const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | null>(null);
+    const [stopSampleSignal, setStopSampleSignal] = useState<number>(0);
     const [isDragOver, setIsDragOver] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const uploadAudioRef = useRef<HTMLAudioElement>(null);
 
     // Manage object URL for uploaded/selected audio preview
     useEffect(() => {
@@ -85,6 +87,22 @@ export default function Home(): JSX.Element {
     // Result state
     const [showResult, setShowResult] = useState<boolean>(false);
     const [result, setResult] = useState<ClassificationResult | null>(null);
+    const [analyzedLabel, setAnalyzedLabel] = useState<string>("");
+
+    // Close modal on Escape key
+    useEffect(() => {
+        if (!showResult) return;
+
+        const handleKeyDown = (event: KeyboardEvent): void => {
+            if (event.key === "Escape") {
+                setShowResult(false);
+                setResult(null);
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [showResult]);
 
     // Helpers
     const formatDuration = (seconds: number): string => {
@@ -201,6 +219,9 @@ export default function Home(): JSX.Element {
     };
 
     const clearFile = (): void => {
+        if (uploadAudioRef.current) {
+            uploadAudioRef.current.pause();
+        }
         setFile(null);
         setFileName("");
         setSelectedSampleId(null);
@@ -209,6 +230,16 @@ export default function Home(): JSX.Element {
             fileInputRef.current.value = "";
         }
     };
+
+    const handleSamplePreviewPlay = useCallback((): void => {
+        if (uploadAudioRef.current) {
+            uploadAudioRef.current.pause();
+        }
+    }, []);
+
+    const handleUploadAudioPlay = useCallback((): void => {
+        setStopSampleSignal((prev) => prev + 1);
+    }, []);
 
     // Recording handlers
     const handleStartRecording = async (): Promise<void> => {
@@ -262,6 +293,8 @@ export default function Home(): JSX.Element {
             });
 
             if (response.data.success && response.data.data) {
+                const selectedSample = SAMPLE_AUDIO_FILES.find((s) => s.id === selectedSampleId);
+                setAnalyzedLabel(activeTab === "record" ? "Recorded Audio" : selectedSample ? `${selectedSample.title} (${audioFileName})` : audioFileName);
                 setResult(response.data.data);
                 setShowResult(true);
             } else {
@@ -335,68 +368,89 @@ export default function Home(): JSX.Element {
                             {/* Upload Tab */}
                             {activeTab === "upload" && (
                                 <div>
-                                    <div
-                                        className={`upload-zone ${file ? "has-file" : ""} ${isDragOver ? "drag-over" : ""}`}
-                                        onClick={handleUploadZoneClick}
-                                        onDragOver={handleDragOver}
-                                        onDragLeave={handleDragLeave}
-                                        onDrop={handleDrop}
-                                    >
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept=".wav,.mp3,.webm,.ogg,.m4a,audio/*"
-                                            onChange={handleFileChange}
-                                            style={{ display: "none" }}
-                                        />
-
-                                        <div className="upload-icon">
-                                            <i className={`fas ${file ? "fa-file-audio" : "fa-cloud-upload-alt"}`}></i>
-                                        </div>
-
-                                        {file ? (
-                                            <>
-                                                <p className="upload-text">
-                                                    {selectedSampleId ? "Sample audio loaded" : "File selected"}
-                                                    {selectedSampleId && <span className="sample-selected-tag">Sample</span>}
-                                                </p>
-                                                <div className="file-name-display">{fileName}</div>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <p className="upload-text">Drop your audio file here or click to browse</p>
-                                                <p className="upload-hint">Supports WAV, MP3, WebM, OGG, M4A (max {MAX_FILE_SIZE_MB}MB)</p>
-                                            </>
-                                        )}
-                                    </div>
-
-                                    {file && uploadPreviewUrl && (
-                                        <div className="audio-preview upload-audio-preview">
-                                            <div className="audio-preview-label">
-                                                <i className="fas fa-play-circle"></i>
-                                                <span>Preview Selected Audio</span>
-                                            </div>
-                                            <audio controls src={uploadPreviewUrl} />
-                                        </div>
-                                    )}
-
-                                    {file && (
-                                        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
-                                            <button type="button" className="btn-secondary" onClick={clearFile} style={{ flex: 1 }}>
-                                                <i className="fas fa-times"></i>
-                                                <span>Clear</span>
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    <SampleAudioPicker
-                                        samples={SAMPLE_AUDIO_FILES}
-                                        selectedSampleId={selectedSampleId}
-                                        loadingSampleId={loadingSampleId}
-                                        disabled={isLoading}
-                                        onSelectSample={handleSelectSample}
-                                        onPreviewError={setError}
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        accept=".wav,.mp3,.webm,.ogg,.m4a,audio/*"
+                                        onChange={handleFileChange}
+                                        style={{ display: "none" }}
                                     />
+
+                                    {!file ? (
+                                        <div
+                                            className={`upload-zone ${isDragOver ? "drag-over" : ""}`}
+                                            onClick={handleUploadZoneClick}
+                                            onDragOver={handleDragOver}
+                                            onDragLeave={handleDragLeave}
+                                            onDrop={handleDrop}
+                                        >
+                                            <div className="upload-icon">
+                                                <i className="fas fa-cloud-upload-alt"></i>
+                                            </div>
+                                            <p className="upload-text">Drop your audio file here or click to browse</p>
+                                            <p className="upload-hint">Supports WAV, MP3, WebM, OGG, M4A (max {MAX_FILE_SIZE_MB}MB)</p>
+                                        </div>
+                                    ) : (
+                                        <div
+                                            className={`selected-file-card ${isDragOver ? "drag-over" : ""}`}
+                                            onDragOver={handleDragOver}
+                                            onDragLeave={handleDragLeave}
+                                            onDrop={handleDrop}
+                                        >
+                                            <div className="selected-file-header">
+                                                <div className="selected-file-meta">
+                                                    <div className="selected-file-icon">
+                                                        <i className="fas fa-file-audio"></i>
+                                                    </div>
+                                                    <div className="selected-file-details">
+                                                        <div className="selected-file-status">
+                                                            <span>{selectedSampleId ? "Sample audio loaded" : "File selected"}</span>
+                                                            {selectedSampleId && <span className="sample-selected-tag">Sample</span>}
+                                                        </div>
+                                                        <div className="selected-file-name" title={file.name}>
+                                                            {fileName}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="selected-file-actions">
+                                                    <button
+                                                        type="button"
+                                                        className="btn-inline"
+                                                        onClick={handleUploadZoneClick}
+                                                        disabled={isLoading}
+                                                        title="Choose a different file"
+                                                    >
+                                                        <i className="fas fa-folder-open"></i>
+                                                        <span>Change</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="btn-inline btn-inline-danger"
+                                                        onClick={clearFile}
+                                                        disabled={isLoading}
+                                                        aria-label="Clear selected audio"
+                                                        title="Remove file"
+                                                    >
+                                                        <i className="fas fa-times"></i>
+                                                        <span>Clear</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {uploadPreviewUrl && (
+                                                <div className="selected-file-preview">
+                                                    <audio
+                                                        ref={uploadAudioRef}
+                                                        controls
+                                                        controlsList="nodownload noplaybackrate"
+                                                        src={uploadPreviewUrl}
+                                                        onPlay={handleUploadAudioPlay}
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -463,7 +517,7 @@ export default function Home(): JSX.Element {
                             )}
 
                             {/* Submit Button */}
-                            <button className="btn-primary" onClick={handleSubmit} disabled={!canSubmit}>
+                            <button type="button" className="btn-primary" onClick={handleSubmit} disabled={!canSubmit}>
                                 {isLoading ? (
                                     <>
                                         <span className="loading-spinner"></span>
@@ -476,28 +530,55 @@ export default function Home(): JSX.Element {
                                     </>
                                 )}
                             </button>
+
+                            {/* Sample Audio Picker (inline in Upload tab, cleanly below primary CTA) */}
+                            {activeTab === "upload" && (
+                                <SampleAudioPicker
+                                    samples={SAMPLE_AUDIO_FILES}
+                                    selectedSampleId={selectedSampleId}
+                                    loadingSampleId={loadingSampleId}
+                                    stopPlaybackSignal={stopSampleSignal}
+                                    disabled={isLoading}
+                                    onSelectSample={handleSelectSample}
+                                    onPreviewPlay={handleSamplePreviewPlay}
+                                    onPreviewError={setError}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Result Modal */}
-            <div className={`result-modal ${showResult ? "is-active" : ""}`}>
+            <div className={`result-modal ${showResult ? "is-active" : ""}`} role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
                 <div className="result-modal-backdrop" onClick={handleCloseResult}></div>
                 <div className="result-modal-content">
+                    <button type="button" className="result-modal-close" onClick={handleCloseResult} aria-label="Close result">
+                        <i className="fas fa-times"></i>
+                    </button>
+
                     {result && (
                         <>
                             <div className={`result-icon ${result.isAmbulance ? "success" : "danger"}`}>
                                 <i className={`fas ${result.isAmbulance ? "fa-ambulance" : "fa-volume-mute"}`}></i>
                             </div>
 
-                            <h2 className="result-title">{result.isAmbulance ? "Ambulance Siren Detected!" : "No Ambulance Siren"}</h2>
+                            <h2 id="result-modal-title" className="result-title">
+                                {result.isAmbulance ? "Ambulance Siren Detected!" : "No Ambulance Siren"}
+                            </h2>
 
                             <p className="result-message">
                                 {result.isAmbulance
                                     ? "The audio contains an emergency ambulance siren."
                                     : "No emergency ambulance siren was detected in the audio."}
                             </p>
+
+                            {analyzedLabel && (
+                                <div className="result-file-badge" title={analyzedLabel}>
+                                    <i className="fas fa-file-audio"></i>
+                                    <span>{analyzedLabel}</span>
+                                </div>
+                            )}
 
                             <div className="confidence-meter">
                                 <div className="confidence-label">Confidence Level</div>
@@ -510,7 +591,7 @@ export default function Home(): JSX.Element {
                                 <div className={`confidence-value ${getConfidenceLevel(result.confidence)}`}>{result.confidencePercent}</div>
                             </div>
 
-                            <button className="btn-secondary" onClick={handleCloseResult} style={{ width: "100%" }}>
+                            <button type="button" className="btn-secondary" onClick={handleCloseResult} style={{ width: "100%" }}>
                                 <i className="fas fa-times"></i>
                                 <span>Close</span>
                             </button>
@@ -528,6 +609,7 @@ export default function Home(): JSX.Element {
                             href="https://github.com/NotHydra/indonesian-emergency-sound-classification"
                             target="_blank"
                             rel="noopener noreferrer"
+                            aria-label="GitHub repository"
                         >
                             <i className="fa-brands fa-github"></i>
                         </a>
