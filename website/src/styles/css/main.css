@@ -261,105 +261,234 @@ body {
 /* Recording Section */
 .recording-section {
     text-align: center;
-    padding: 1rem 0;
 }
 
-.recording-indicator {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.5rem;
+.record-panel {
+    border: 2px dashed #cbd5e1;
+    border-radius: 12px;
+    padding: 1.5rem 1.25rem;
+    background: #fafafa;
+    margin-bottom: 1rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.recording-circle {
-    width: 100px;
-    height: 100px;
+.record-panel.is-recording {
+    border: 1.5px solid rgba(239, 68, 68, 0.45);
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.04) 0%, #ffffff 100%);
+    padding: 1.15rem 1.25rem 1.25rem;
+}
+
+.record-ready-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 0.75rem;
     border-radius: 50%;
-    background: #f0f0f0;
+    background: rgba(51, 102, 184, 0.1);
+    color: var(--main);
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-    transition: all 0.3s ease;
+    font-size: 1.45rem;
 }
 
-.recording-circle.is-recording {
-    background: rgba(239, 68, 68, 0.15);
-    animation: pulse 1.5s ease-in-out infinite;
+.record-ready-title {
+    color: #1f2937;
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.3rem;
 }
 
-.recording-circle.is-recording::before {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 100%;
+.record-ready-hint {
+    color: #526071;
+    font-size: 0.84rem;
+    margin-bottom: 1.15rem;
+    text-wrap: balance;
+}
+
+.record-live-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+}
+
+.record-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.record-live-dot {
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    border: 2px solid var(--danger);
-    animation: ripple 1.5s ease-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
-}
-
-@keyframes ripple {
-    0% { transform: scale(1); opacity: 1; }
-    100% { transform: scale(1.3); opacity: 0; }
-}
-
-.recording-icon {
-    font-size: 2rem;
-    color: var(--main);
-}
-
-.recording-icon.is-recording {
-    color: var(--danger);
-    animation: blink 1s ease-in-out infinite;
+    background: var(--danger);
+    animation: blink 1.1s ease-in-out infinite;
 }
 
 @keyframes blink {
     0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+    50% { opacity: 0.3; }
 }
 
-.recording-timer {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #333;
+.record-live-timer {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #1e293b;
     font-variant-numeric: tabular-nums;
 }
 
-.recording-timer-label {
-    color: #666;
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
+.record-meter-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.15rem;
+    padding: 0.5rem 0.25rem 1rem;
 }
 
-.recording-controls {
+.mic-meter-orb {
+    position: relative;
+    flex-shrink: 0;
+    width: 58px;
+    height: 58px;
     display: flex;
-    gap: 1rem;
+    align-items: center;
     justify-content: center;
-    margin-top: 1rem;
+}
+
+.mic-meter-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(51, 102, 184, 0.35);
+    transition: transform 75ms ease-out, opacity 75ms ease-out;
+    pointer-events: none;
+}
+
+.mic-meter-ring-outer {
+    background: rgba(239, 68, 68, 0.22);
+}
+
+.mic-meter-ring-inner {
+    background: rgba(239, 68, 68, 0.32);
+}
+
+.mic-meter-core {
+    position: relative;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #cbd5e1;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.mic-meter-core.is-active {
+    border-color: var(--danger);
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.record-waveform {
+    flex: 0 1 260px;
+    width: 100%;
+    max-width: 260px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 0.25rem;
+}
+
+.record-waveform-bar {
+    flex: 1;
+    min-width: 3px;
+    max-width: 7px;
+    min-height: 6px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: height 65ms ease-out, background-color 120ms ease;
+}
+
+.record-waveform-bar.is-active {
+    background: var(--main);
+}
+
+.record-progress-track {
+    width: 100%;
+    height: 5px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.record-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--danger);
+    transition: width 150ms linear;
+}
+
+.record-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.btn-record-stop {
+    background: #1e293b;
+    color: #fff;
+    border: none;
+    padding: 0.65rem 1.35rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.btn-record-stop:hover {
+    background: #0f172a;
 }
 
 /* Audio Preview */
 .audio-preview {
-    margin: 1.5rem 0;
-    padding: 1rem;
+    margin: 1.25rem 0 0;
+    padding: 0.9rem 1rem;
     background: #f5f5f5;
     border-radius: 10px;
 }
 
 .audio-preview audio {
     width: 100%;
-    height: 40px;
+    height: 36px;
+    display: block;
 }
 
 .audio-preview-label {
-    color: #666;
-    font-size: 0.875rem;
-    margin-bottom: 0.75rem;
+    color: #4b5563;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 0.65rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -411,8 +540,13 @@ body {
     gap: 0.5rem;
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background: #e5e5e5;
+}
+
+.btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 .btn-danger {
@@ -431,8 +565,13 @@ body {
     gap: 0.5rem;
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
     background: #dc2626;
+}
+
+.btn-danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
 }
 
 /* Result Modal */
@@ -1173,6 +1312,30 @@ body {
 }
 
 @media (max-width: 480px) {
+    .record-panel {
+        padding: 1.2rem 0.9rem;
+    }
+
+    .record-meter-stage {
+        gap: 0.8rem;
+    }
+
+    .mic-meter-orb {
+        width: 50px;
+        height: 50px;
+    }
+
+    .mic-meter-core {
+        width: 42px;
+        height: 42px;
+        font-size: 1rem;
+    }
+
+    .record-waveform {
+        height: 44px;
+        gap: 3px;
+    }
+
     .selected-file-header {
         flex-wrap: wrap;
     }

@@ -5,7 +5,7 @@ import { SAMPLE_AUDIO_FILES, SampleAudioItem } from "@/data/sampleAudio";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import axios from "axios";
 import Head from "next/head";
-import { ChangeEvent, DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
 
 // Types
 interface ClassificationResult {
@@ -66,6 +66,8 @@ export default function Home(): JSX.Element {
     const {
         isRecording,
         duration: recordingDuration,
+        audioLevel,
+        audioLevels,
         audioBlob,
         audioUrl,
         error: recordingError,
@@ -241,6 +243,35 @@ export default function Home(): JSX.Element {
         setStopSampleSignal((prev) => prev + 1);
     }, []);
 
+    const getRecordingFileName = (mimeType: string): string => {
+        const normalized = mimeType.toLowerCase();
+        if (normalized.includes("mp4") || normalized.includes("m4a")) return "recording.m4a";
+        if (normalized.includes("ogg")) return "recording.ogg";
+        if (normalized.includes("wav")) return "recording.wav";
+        return "recording.webm";
+    };
+
+    const handleRecordedAudioMetadata = (event: SyntheticEvent<HTMLAudioElement>): void => {
+        const audio = event.currentTarget;
+        if (!Number.isFinite(audio.duration)) {
+            audio.currentTime = 1e101;
+            const handleSeekReset = (): void => {
+                audio.removeEventListener("timeupdate", handleSeekReset);
+                audio.currentTime = 0;
+            };
+            audio.addEventListener("timeupdate", handleSeekReset);
+        }
+    };
+
+    const handleTabChange = (nextTab: TabType): void => {
+        if (nextTab === activeTab) return;
+        if (activeTab === "record" && isRecording) {
+            stopRecording();
+        }
+        setError(null);
+        setActiveTab(nextTab);
+    };
+
     // Recording handlers
     const handleStartRecording = async (): Promise<void> => {
         setError(null);
@@ -254,6 +285,12 @@ export default function Home(): JSX.Element {
     const handleResetRecording = (): void => {
         resetRecording();
         setError(null);
+    };
+
+    const handleReRecord = async (): Promise<void> => {
+        resetRecording();
+        setError(null);
+        await startRecording();
     };
 
     // Submit handler
@@ -280,7 +317,7 @@ export default function Home(): JSX.Element {
                     return;
                 }
                 audioData = audioBlob;
-                audioFileName = "recording.webm";
+                audioFileName = getRecordingFileName(audioBlob.type);
             }
 
             const formData = new FormData();
@@ -319,7 +356,8 @@ export default function Home(): JSX.Element {
     };
 
     // Check if submit is enabled
-    const canSubmit = !isLoading && ((activeTab === "upload" && file !== null) || (activeTab === "record" && audioBlob !== null));
+    const canSubmit = !isLoading && ((activeTab === "upload" && file !== null) || (activeTab === "record" && !isRecording && audioBlob !== null));
+    const activeError = error || (activeTab === "record" ? recordingError : null);
 
     return (
         <>
@@ -343,13 +381,18 @@ export default function Home(): JSX.Element {
                         <div className="main-card">
                             {/* Tab Navigation */}
                             <div className="tab-navigation">
-                                <button className={`tab-button ${activeTab === "upload" ? "active" : ""}`} onClick={() => setActiveTab("upload")}>
+                                <button
+                                    type="button"
+                                    className={`tab-button ${activeTab === "upload" ? "active" : ""}`}
+                                    onClick={() => handleTabChange("upload")}
+                                >
                                     <i className="fas fa-file-audio"></i>
                                     <span>Upload File</span>
                                 </button>
                                 <button
+                                    type="button"
                                     className={`tab-button ${activeTab === "record" ? "active" : ""}`}
-                                    onClick={() => setActiveTab("record")}
+                                    onClick={() => handleTabChange("record")}
                                     disabled={!isRecordingSupported}
                                 >
                                     <i className="fas fa-microphone"></i>
@@ -358,10 +401,10 @@ export default function Home(): JSX.Element {
                             </div>
 
                             {/* Error Message */}
-                            {(error || recordingError) && (
+                            {activeError && (
                                 <div className="error-message">
                                     <i className="fas fa-exclamation-circle"></i>
-                                    <span>{error || recordingError}</span>
+                                    <span>{activeError}</span>
                                 </div>
                             )}
 
@@ -462,56 +505,140 @@ export default function Home(): JSX.Element {
                                             <i className="fas fa-exclamation-triangle"></i>
                                             <span>Audio recording is not supported in this browser</span>
                                         </div>
-                                    ) : (
-                                        <>
-                                            <div className="recording-indicator">
-                                                <div className={`recording-circle ${isRecording ? "is-recording" : ""}`}>
-                                                    <i className={`fas fa-microphone recording-icon ${isRecording ? "is-recording" : ""}`}></i>
+                                    ) : isRecording ? (
+                                        <div className="record-panel is-recording">
+                                            <div className="record-live-header">
+                                                <div className="record-live-status">
+                                                    <span className="record-live-dot" aria-hidden="true"></span>
+                                                    <span className="record-live-label">{audioLevel >= 0.05 ? "Sound detected" : "Listening..."}</span>
                                                 </div>
-
-                                                <div>
-                                                    <div className="recording-timer">
-                                                        {formatDuration(recordingDuration)} / {formatDuration(MAX_RECORDING_DURATION)}
-                                                    </div>
-                                                    <div className="recording-timer-label">
-                                                        {isRecording ? "Recording..." : audioBlob ? "Recording complete" : "Ready to record"}
-                                                    </div>
+                                                <div className="record-live-timer">
+                                                    {formatDuration(recordingDuration)} / {formatDuration(MAX_RECORDING_DURATION)}
                                                 </div>
                                             </div>
 
-                                            <div className="recording-controls">
-                                                {!isRecording && !audioBlob && (
-                                                    <button className="btn-danger" onClick={handleStartRecording}>
-                                                        <i className="fas fa-circle"></i>
-                                                        <span>Start Recording</span>
-                                                    </button>
-                                                )}
+                                            <div className="record-meter-stage" aria-label="Live microphone input level">
+                                                <div className="mic-meter-orb">
+                                                    <span
+                                                        className="mic-meter-ring mic-meter-ring-outer"
+                                                        style={{
+                                                            transform: `scale(${1 + audioLevel * 0.55})`,
+                                                            opacity: 0.1 + audioLevel * 0.35,
+                                                        }}
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                    <span
+                                                        className="mic-meter-ring mic-meter-ring-inner"
+                                                        style={{
+                                                            transform: `scale(${1 + audioLevel * 0.3})`,
+                                                            opacity: 0.2 + audioLevel * 0.45,
+                                                        }}
+                                                        aria-hidden="true"
+                                                    ></span>
+                                                    <div className={`mic-meter-core ${audioLevel >= 0.05 ? "is-active" : ""}`}>
+                                                        <i className="fas fa-microphone"></i>
+                                                    </div>
+                                                </div>
 
-                                                {isRecording && (
-                                                    <button className="btn-secondary" onClick={handleStopRecording}>
-                                                        <i className="fas fa-stop"></i>
-                                                        <span>Stop Recording</span>
-                                                    </button>
-                                                )}
+                                                <div className="record-waveform" aria-hidden="true">
+                                                    {audioLevels.map((level, index) => (
+                                                        <span
+                                                            key={index}
+                                                            className={`record-waveform-bar ${level >= 0.08 ? "is-active" : ""}`}
+                                                            style={{
+                                                                height: `${Math.round(14 + level * 86)}%`,
+                                                            }}
+                                                        ></span>
+                                                    ))}
+                                                </div>
+                                            </div>
 
-                                                {audioBlob && !isRecording && (
-                                                    <button className="btn-secondary" onClick={handleResetRecording}>
+                                            <div
+                                                className="record-progress-track"
+                                                role="progressbar"
+                                                aria-valuenow={recordingDuration}
+                                                aria-valuemin={0}
+                                                aria-valuemax={MAX_RECORDING_DURATION}
+                                            >
+                                                <div
+                                                    className="record-progress-fill"
+                                                    style={{ width: `${Math.min(100, (recordingDuration / MAX_RECORDING_DURATION) * 100)}%` }}
+                                                ></div>
+                                            </div>
+
+                                            <div className="record-actions">
+                                                <button type="button" className="btn-record-stop" onClick={handleStopRecording}>
+                                                    <i className="fas fa-stop"></i>
+                                                    <span>Stop Recording</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : audioBlob && audioUrl ? (
+                                        <div className="selected-file-card">
+                                            <div className="selected-file-header">
+                                                <div className="selected-file-meta">
+                                                    <div className="selected-file-icon">
+                                                        <i className="fas fa-microphone"></i>
+                                                    </div>
+                                                    <div className="selected-file-details">
+                                                        <div className="selected-file-status">
+                                                            <span>Recording ready</span>
+                                                            <span className="sample-selected-tag">{formatDuration(recordingDuration)}</span>
+                                                        </div>
+                                                        <div className="selected-file-name">Recorded Audio</div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="selected-file-actions">
+                                                    <button
+                                                        type="button"
+                                                        className="btn-inline"
+                                                        onClick={handleReRecord}
+                                                        disabled={isLoading}
+                                                        title="Record a new audio clip"
+                                                    >
                                                         <i className="fas fa-redo"></i>
-                                                        <span>Record Again</span>
+                                                        <span>Re-record</span>
                                                     </button>
-                                                )}
+                                                    <button
+                                                        type="button"
+                                                        className="btn-inline btn-inline-danger"
+                                                        onClick={handleResetRecording}
+                                                        disabled={isLoading}
+                                                        aria-label="Clear recording"
+                                                        title="Remove recording"
+                                                    >
+                                                        <i className="fas fa-times"></i>
+                                                        <span>Clear</span>
+                                                    </button>
+                                                </div>
                                             </div>
 
-                                            {audioUrl && !isRecording && (
-                                                <div className="audio-preview">
-                                                    <div className="audio-preview-label">
-                                                        <i className="fas fa-play-circle"></i>
-                                                        <span>Preview Recording</span>
-                                                    </div>
-                                                    <audio controls src={audioUrl} />
-                                                </div>
-                                            )}
-                                        </>
+                                            <div className="selected-file-preview">
+                                                <audio
+                                                    controls
+                                                    controlsList="nodownload noplaybackrate"
+                                                    src={audioUrl}
+                                                    onLoadedMetadata={handleRecordedAudioMetadata}
+                                                />
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="record-panel">
+                                            <div className="record-ready-icon">
+                                                <i className="fas fa-microphone"></i>
+                                            </div>
+                                            <p className="record-ready-title">Record live audio</p>
+                                            <p className="record-ready-hint">
+                                                Up to {MAX_RECORDING_DURATION} seconds &middot; Captures live sound from your microphone
+                                            </p>
+                                            <div className="record-actions">
+                                                <button type="button" className="btn-danger" onClick={handleStartRecording} disabled={isLoading}>
+                                                    <i className="fas fa-circle"></i>
+                                                    <span>Start Recording</span>
+                                                </button>
+                                            </div>
+                                        </div>
                                     )}
                                 </div>
                             )}
