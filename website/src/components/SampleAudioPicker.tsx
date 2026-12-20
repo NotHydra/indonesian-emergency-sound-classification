@@ -7,8 +7,10 @@ interface SampleAudioPickerProps {
     samples: SampleAudioItem[];
     selectedSampleId: string | null;
     loadingSampleId: string | null;
+    stopPlaybackSignal?: number;
     disabled?: boolean;
     onSelectSample: (sample: SampleAudioItem) => Promise<void>;
+    onPreviewPlay?: () => void;
     onPreviewError?: (message: string) => void;
 }
 
@@ -16,8 +18,10 @@ export function SampleAudioPicker({
     samples,
     selectedSampleId,
     loadingSampleId,
+    stopPlaybackSignal = 0,
     disabled = false,
     onSelectSample,
+    onPreviewPlay,
     onPreviewError,
 }: SampleAudioPickerProps): JSX.Element {
     const [playingId, setPlayingId] = useState<string | null>(null);
@@ -31,6 +35,12 @@ export function SampleAudioPicker({
         }
         setPlayingId(null);
     }, []);
+
+    useEffect(() => {
+        if (stopPlaybackSignal > 0) {
+            stopPlayback();
+        }
+    }, [stopPlaybackSignal, stopPlayback]);
 
     useEffect(() => {
         return () => {
@@ -47,6 +57,7 @@ export function SampleAudioPicker({
         }
 
         stopPlayback();
+        onPreviewPlay?.();
 
         try {
             const audio = new Audio(sample.url);
@@ -76,7 +87,7 @@ export function SampleAudioPicker({
     };
 
     const handleUseSample = async (sample: SampleAudioItem): Promise<void> => {
-        if (disabled || loadingSampleId !== null) {
+        if (disabled || loadingSampleId !== null || selectedSampleId === sample.id) {
             return;
         }
         stopPlayback();
@@ -118,11 +129,11 @@ export function SampleAudioPicker({
                                     </span>
                                 </div>
                                 <div className="sample-meta">
-                                    <span>{sample.description}</span>
+                                    <span className="sample-desc">{sample.description}</span>
                                     <span className="sample-meta-dot" aria-hidden="true">
                                         &middot;
                                     </span>
-                                    <span>{sample.durationLabel}</span>
+                                    <span className="sample-duration">{sample.durationLabel}</span>
                                 </div>
                             </div>
 
@@ -131,6 +142,7 @@ export function SampleAudioPicker({
                                 className={`sample-use-btn ${isSelected ? "is-selected" : ""}`}
                                 onClick={() => handleUseSample(sample)}
                                 disabled={isBusy}
+                                aria-pressed={isSelected}
                                 aria-label={isSelected ? `${sample.title} selected` : `Use ${sample.title}`}
                             >
                                 {isLoadingThis ? (
@@ -142,7 +154,7 @@ export function SampleAudioPicker({
                                     </>
                                 ) : (
                                     <>
-                                        <i className="fas fa-upload"></i>
+                                        <i className="fas fa-plus"></i>
                                         <span>Use</span>
                                     </>
                                 )}
