@@ -3,7 +3,7 @@
 build
 coverage
 node_modules
-yarn.lock
+package-lock.json
 src/styles/css/
 src/styles/scss/
 

@@ -49,15 +49,15 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: yarn
-          cache-dependency-path: website/yarn.lock
+          node-version-file: website/.nvmrc
+          cache: npm
+          cache-dependency-path: website/package-lock.json
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: npm ci
 
       - name: Run typecheck, lint, format check, and unit tests
-        run: yarn verify
+        run: npm run verify
 
       - name: Verify production build
-        run: yarn build
+        run: npm run build

@@ -8,7 +8,7 @@
 ![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![Fast API](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-![Yarn](https://img.shields.io/badge/yarn-%232C8EBB.svg?style=for-the-badge&logo=yarn&logoColor=white)
+![NPM](https://img.shields.io/badge/NPM-%23CB3837.svg?style=for-the-badge&logo=npm&logoColor=white)
 ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white)
 
 ![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
@@ -66,8 +66,8 @@ $ uv pip install --python server/.venv/bin/python -r server/requirements-dev.txt
 $ cd server && .venv/bin/pytest -v
 
 # Frontend
-$ cd website && yarn verify   # typecheck + lint + format:check + vitest
-$ cd website && yarn test     # vitest only
+$ cd website && npm run verify   # typecheck + lint + format:check + vitest
+$ cd website && npm test         # vitest only
 
 # Live smoke verification against running API (:3001) and Website (:3000)
 $ python3 scripts/smoke_e2e.py

@@ -1,10 +1,10 @@
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 
 WORKDIR /app
 
-COPY package.json yarn.lock* ./
+COPY package.json package-lock.json ./
 
-RUN yarn install
+RUN npm ci
 
 COPY public ./public
 COPY src ./src
@@ -18,19 +18,19 @@ FROM base AS build
 ARG NEXT_PUBLIC_CLASSIFICATION_URL
 ENV NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_CLASSIFICATION_URL}
 
-RUN yarn run build
+RUN npm run build
 
 
 
 FROM base AS development
 
-CMD yarn run dev
+CMD ["npm", "run", "dev"]
 
 
 
 FROM base AS production
 
-COPY --from=build app/public ./public
-COPY --from=build app/.next ./.next
+COPY --from=build /app/public ./public
+COPY --from=build /app/.next ./.next
 
-CMD yarn run start
+CMD ["npm", "run", "start"]
