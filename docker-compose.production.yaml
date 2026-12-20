@@ -36,7 +36,7 @@ services:
         logging: *default-logging
 
         ports:
-            - "${WEB_PORT:-3000}:${WEB_PORT:-3000}"
+            - "${BIND_HOST:-127.0.0.1}:${WEB_PORT:-3000}:${WEB_PORT:-3000}"
 
         networks:
             - app_network
@@ -60,6 +60,7 @@ services:
             - CORS_ORIGINS=${CORS_ORIGINS:-}
             - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
             - MODEL_PATH=${MODEL_PATH:-/app/model.h5}
+            - IP_HASH_SALT=${IP_HASH_SALT:-}
 
         volumes:
             - server_data:/app/data
@@ -75,7 +76,7 @@ services:
         logging: *default-logging
 
         ports:
-            - "${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
+            - "${BIND_HOST:-127.0.0.1}:${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
 
         networks:
             - app_network
