@@ -5,14 +5,14 @@ x-logging: &default-logging
         max-file: "3"
 
 services:
-    website-development:
-        container_name: indonesian-emergency-sound-classification-website-development
+    web-development:
+        container_name: indonesian-emergency-sound-classification-web-development
 
         profiles:
             - development
 
         build:
-            context: ./website
+            context: ./web
             target: development
 
         env_file:
@@ -20,43 +20,43 @@ services:
               required: false
 
         environment:
-            - PORT=${WEBSITE_PORT:-3000}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
+            - PORT=${WEB_PORT:-3000}
+            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         volumes:
-            - ./website/src:/app/src
-            - ./website/public:/app/public
+            - ./web/src:/app/src
+            - ./web/public:/app/public
 
         init: true
         restart: unless-stopped
         logging: *default-logging
 
         ports:
-            - "${WEBSITE_PORT:-3000}:${WEBSITE_PORT:-3000}"
+            - "${WEB_PORT:-3000}:${WEB_PORT:-3000}"
 
         networks:
             - app_network
 
-    website-production:
-        image: ghcr.io/${GHCR_OWNER:-nothydra}/indonesian-emergency-sound-classification-website:${IMAGE_TAG:-latest}
-        container_name: indonesian-emergency-sound-classification-website-production
+    web-production:
+        image: ghcr.io/${GHCR_OWNER:-nothydra}/indonesian-emergency-sound-classification-web:${IMAGE_TAG:-latest}
+        container_name: indonesian-emergency-sound-classification-web-production
 
         profiles:
             - production
 
         build:
-            context: ./website
+            context: ./web
             target: production
             args:
-                NEXT_PUBLIC_CLASSIFICATION_URL: ${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
+                NEXT_PUBLIC_CLASSIFICATION_URL: ${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         env_file:
             - path: .env
               required: false
 
         environment:
-            - PORT=${WEBSITE_PORT:-3000}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEBSITE_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
+            - PORT=${WEB_PORT:-3000}
+            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         depends_on:
             server-production:
@@ -71,7 +71,7 @@ services:
         logging: *default-logging
 
         ports:
-            - "${WEBSITE_PORT:-3000}:${WEBSITE_PORT:-3000}"
+            - "${WEB_PORT:-3000}:${WEB_PORT:-3000}"
 
         networks:
             - app_network

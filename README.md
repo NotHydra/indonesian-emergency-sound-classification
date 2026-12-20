@@ -48,9 +48,9 @@ $ docker compose --profile production up -d --build
 > **Production Model, GHCR & Data Notes:**
 > - **Prebuilt Images (GHCR):** Published automatically on `master`/`main` pushes and `v*.*.*` tags via `.github/workflows/publish-ghcr.yml`:
 >   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-server:latest`
->   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-website:latest`
+>   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-web:latest`
 >   - Pin a release or commit SHA via `IMAGE_TAG=v1.0.0` or `IMAGE_TAG=sha-<shortsha>` in `.env`.
->   - Configure the GitHub Repository Variable `NEXT_PUBLIC_CLASSIFICATION_URL` (Settings → Secrets and variables → Actions → Variables) so the GHCR website image bakes in your production API URL.
+>   - Configure the GitHub Repository Variable `NEXT_PUBLIC_CLASSIFICATION_URL` (Settings → Secrets and variables → Actions → Variables) so the GHCR web image bakes in your production API URL.
 > - **CNN Model (`model.h5`):** GHCR images do not bundle the private CNN model. On your VPS, uncomment `./server/model.h5:/app/model.h5:ro` in `docker-compose.production.yaml` (or set `SERVER_MODEL_URL` in `.env` when building locally from source).
 > - **Persistent History:** Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`).
 > - **CORS:** Set `CORS_ORIGINS` (comma-separated) in `.env` if deploying under a custom frontend domain.
@@ -79,9 +79,9 @@ $ uv pip install --python server/.venv/bin/python -r server/requirements-dev.txt
 $ cd server && .venv/bin/pytest -v
 
 # Frontend
-$ cd website && npm run verify   # typecheck + lint + format:check + vitest
-$ cd website && npm test         # vitest only
+$ cd web && npm run verify       # typecheck + lint + format:check + vitest
+$ cd web && npm test             # vitest only
 
-# Live smoke verification against running API (:3001) and Website (:3000)
+# Live smoke verification against running API (:3001) and Web (:3000)
 $ python3 scripts/smoke_e2e.py
 ```

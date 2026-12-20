@@ -15,7 +15,7 @@ from utilities import submitter as submitter_module
 
 SERVER_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SERVER_ROOT.parent
-SAMPLES_DIR = REPO_ROOT / "website" / "public" / "samples"
+SAMPLES_DIR = REPO_ROOT / "web" / "public" / "samples"
 MODEL_PATH = SERVER_ROOT / "model.h5"
 
 

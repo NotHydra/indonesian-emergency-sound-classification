@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       next_public_classification_url:
-        description: "Override NEXT_PUBLIC_CLASSIFICATION_URL baked into the website image"
+        description: "Override NEXT_PUBLIC_CLASSIFICATION_URL baked into the web image"
         required: false
         type: string
 
@@ -34,7 +34,7 @@ jobs:
         include:
           - service: server
             description: "FastAPI + TensorFlow/Keras CNN API server for Indonesian emergency sound classification"
-          - service: website
+          - service: web
             description: "Next.js standalone web interface for Indonesian emergency sound classification"
 
     steps:
@@ -84,6 +84,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            ${{ matrix.service == 'website' && format('NEXT_PUBLIC_CLASSIFICATION_URL={0}', inputs.next_public_classification_url || vars.NEXT_PUBLIC_CLASSIFICATION_URL || 'http://localhost:3001/api/classify') || '' }}
+            ${{ matrix.service == 'web' && format('NEXT_PUBLIC_CLASSIFICATION_URL={0}', inputs.next_public_classification_url || vars.NEXT_PUBLIC_CLASSIFICATION_URL || 'http://localhost:3001/api/classify') || '' }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}

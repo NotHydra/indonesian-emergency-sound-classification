@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live end-to-end smoke verification against running API & Website servers.
+"""Live end-to-end smoke verification against running API & Web servers.
 
 Uses only the Python standard library so it can run anywhere (local dev, Docker, CI, or staging).
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SAMPLES_DIR = REPO_ROOT / "website" / "public" / "samples"
+SAMPLES_DIR = REPO_ROOT / "web" / "public" / "samples"
 
 SAMPLE_FILES = [
     ("ambulance-siren-1.wav", "ambulance-1", True),
@@ -76,7 +76,7 @@ def http_post_multipart(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run live smoke E2E checks against API + Website.")
+    parser = argparse.ArgumentParser(description="Run live smoke E2E checks against API + Web.")
     parser.add_argument(
         "--api-url",
         default=os.getenv("SMOKE_API_URL", "http://localhost:3001/api").rstrip("/"),
@@ -85,7 +85,7 @@ def main() -> int:
     parser.add_argument(
         "--web-url",
         default=os.getenv("SMOKE_WEB_URL", "http://localhost:3000").rstrip("/"),
-        help="Frontend website base URL (default: http://localhost:3000)",
+        help="Frontend web base URL (default: http://localhost:3000)",
     )
     parser.add_argument(
         "--skip-classify",
@@ -123,17 +123,17 @@ def main() -> int:
     except Exception as exc:
         check("GET /api/health", False, str(exc))
 
-    # 2. Website HTML & bundled sample audio assets
+    # 2. Web HTML & bundled sample audio assets
     try:
         status, body, _ = http_get(f"{args.web_url}/")
         html = body.decode("utf-8", errors="ignore")
         check(
-            "GET / (website HTML)",
+            "GET / (web HTML)",
             status == 200 and "Indonesian Emergency Sound Classification" in html,
             f"HTTP {status}",
         )
     except Exception as exc:
-        check("GET / (website HTML)", False, str(exc))
+        check("GET / (web HTML)", False, str(exc))
 
     for file_name, _, _ in SAMPLE_FILES:
         try:

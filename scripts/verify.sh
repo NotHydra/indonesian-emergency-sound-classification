@@ -15,7 +15,7 @@ Runs sequential, memory-safe verification across backend and frontend.
 
 Options:
   --no-model    Skip pytest tests marked @pytest.mark.model (fast CI mode)
-  --build       Also run Next.js production build (website/npm run build)
+  --build       Also run Next.js production build (web/npm run build)
   --live        Also run live end-to-end smoke checks against running servers
   --all         Run everything (backend, frontend, production build, live smoke)
   -h, --help    Show this help message
@@ -67,12 +67,12 @@ fi
 
 echo ""
 echo "==> [2/2] Frontend verification (typecheck, lint, format:check, vitest)"
-(cd "${ROOT_DIR}/website" && npm run verify)
+(cd "${ROOT_DIR}/web" && npm run verify)
 
 if [[ "$RUN_BUILD" -eq 1 ]]; then
     echo ""
     echo "==> [Optional] Frontend production build (npm run build)"
-    (cd "${ROOT_DIR}/website" && npm run build)
+    (cd "${ROOT_DIR}/web" && npm run build)
 fi
 
 if [[ "$RUN_LIVE_SMOKE" -eq 1 ]]; then
