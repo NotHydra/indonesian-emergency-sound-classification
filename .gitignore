@@ -2,3 +2,6 @@ note.txt
 
 .env
 docker-compose.vps.yaml
+__pycache__/
+*.py[cod]
+
