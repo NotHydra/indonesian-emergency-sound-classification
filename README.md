@@ -1,5 +1,10 @@
 ## Disclaimer: The CNN Model Is Not Included In The Public Repository
 
+## Live Production Deployment
+
+- **Web Interface:** https://ambulance.itk-external.cloud
+- **API Health Check:** https://api-ambulance.itk-external.cloud/api/health
+
 ## Tech Stack
 
 ![Keras](https://img.shields.io/badge/Keras-%23D00000.svg?style=for-the-badge&logo=Keras&logoColor=white)
@@ -51,9 +56,10 @@ $ docker compose --profile production up -d --build
 >   - `ghcr.io/nothydra/indonesian-emergency-sound-classification-web:latest`
 >   - Pin a release or commit SHA via `IMAGE_TAG=v1.0.0` or `IMAGE_TAG=sha-<shortsha>` in `.env`.
 >   - Configure the GitHub Repository Variable `NEXT_PUBLIC_CLASSIFICATION_URL` (Settings → Secrets and variables → Actions → Variables) so the GHCR web image bakes in your production API URL.
-> - **CNN Model (`model.h5`):** GHCR images do not bundle the private CNN model. On your VPS, uncomment `./server/model.h5:/app/model.h5:ro` in `docker-compose.production.yaml` (or set `SERVER_MODEL_URL` in `.env` when building locally from source).
-> - **Persistent History:** Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`).
-> - **CORS:** Set `CORS_ORIGINS` (comma-separated) in `.env` if deploying under a custom frontend domain.
+> - **CNN Model (`model.h5`):** GHCR images do not bundle the private CNN model. On your VPS, provide a gitignored `docker-compose.vps.yaml` override mounting `./server/model.h5:/app/model.h5:ro` (or uncomment that line in `docker-compose.production.yaml`, or set `SERVER_MODEL_URL` in `.env` when building locally from source).
+> - **Loopback Host Binding (`BIND_HOST`):** `docker-compose.production.yaml` defaults `BIND_HOST=127.0.0.1` so published container ports stay behind Nginx/UFW on VPS hosts (set `BIND_HOST=0.0.0.0` only if direct LAN access is required).
+> - **Persistent History & IP Pseudonymization:** Submission history (`history.db`) is persisted across container rebuilds in the `server_data` Docker volume (`/app/data`). Set a random `IP_HASH_SALT` (`openssl rand -hex 32`) in `.env` for production deployments.
+> - **CORS:** Set `CORS_ORIGINS` (comma-separated, e.g., `https://ambulance.itk-external.cloud`) in `.env` when deploying under a custom frontend domain.
 
 ## Testing & Verification
 
