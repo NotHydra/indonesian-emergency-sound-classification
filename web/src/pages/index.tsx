@@ -20,7 +20,7 @@ const ALLOWED_EXTENSIONS = [".wav", ".mp3", ".webm", ".ogg", ".m4a"];
 const ALLOWED_MIME_TYPES = ["audio/wav", "audio/x-wav", "audio/wave", "audio/mpeg", "audio/mp3", "audio/webm", "audio/ogg", "audio/x-m4a", "audio/mp4"];
 
 export default function Home(): JSX.Element {
-    const classificationURL: string = process.env.NEXT_PUBLIC_CLASSIFICATION_URL || "http://localhost:3001/api/classify";
+    const classificationURL: string = "/api/classify";
 
     // Tab state
     const [activeTab, setActiveTab] = useState<TabType>("upload");

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from model_manager import model_manager
-from conftest import MODEL_PATH, SAMPLES_DIR
+from conftest import MODEL_PATH, SAMPLES_DIR, TEST_API_KEY
 
 pytestmark = [
     pytest.mark.model,
@@ -44,7 +44,7 @@ def test_real_model_classifies_shipped_samples(
     assert sample_path.exists(), f"Missing sample audio file: {sample_path}"
 
     monkeypatch.setattr(model_manager, "_model_path", str(MODEL_PATH))
-    client = TestClient(app)
+    client = TestClient(app, headers={"X-API-Key": TEST_API_KEY})
 
     resp = client.post(
         "/classify/",

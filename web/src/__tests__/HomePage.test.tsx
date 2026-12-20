@@ -106,7 +106,8 @@ describe("Home page end-to-end UI workflows", () => {
 
         // Verify FormData contains both audio file and client submitter metadata
         expect(mockedAxiosPost).toHaveBeenCalledTimes(1);
-        const [, formData] = mockedAxiosPost.mock.calls[0];
+        const [postedUrl, formData] = mockedAxiosPost.mock.calls[0];
+        expect(postedUrl).toBe("/api/classify");
         expect(formData).toBeInstanceOf(FormData);
         const sentMeta = JSON.parse((formData as FormData).get("metadata") as string);
         expect(sentMeta.input_source).toBe("sample");

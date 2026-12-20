@@ -17,6 +17,7 @@ SERVER_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SERVER_ROOT.parent
 SAMPLES_DIR = REPO_ROOT / "web" / "public" / "samples"
 MODEL_PATH = SERVER_ROOT / "model.h5"
+TEST_API_KEY = "test-iesc-api-key"
 
 
 def make_wav_bytes(
@@ -66,6 +67,7 @@ def isolated_history_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
     """Point HistoryLogger to a fresh temp SQLite DB and clear caches for every test."""
     db_path = tmp_path / "test_history.db"
     monkeypatch.setenv("HISTORY_DB_PATH", str(db_path))
+    monkeypatch.setenv("API_KEY", TEST_API_KEY)
     monkeypatch.delenv("IP_HASH_SALT", raising=False)
     history_module._initialized_paths.clear()
     with submitter_module._geo_cache_lock:

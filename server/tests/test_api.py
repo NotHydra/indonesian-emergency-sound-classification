@@ -11,7 +11,7 @@ from pydub import AudioSegment
 from main import app
 from model_manager import model_manager
 from models.classify import controller
-from conftest import FakeClassifierModel, make_wav_bytes
+from conftest import FakeClassifierModel, TEST_API_KEY, make_wav_bytes
 from utilities.history import HistoryLogger
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
@@ -19,7 +19,49 @@ HAS_FFMPEG = shutil.which("ffmpeg") is not None
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(app)
+    return TestClient(app, headers={"X-API-Key": TEST_API_KEY})
+
+
+def test_rejects_missing_api_key_on_all_endpoints():
+    unauth_client = TestClient(app)
+
+    for method, path in (("GET", "/"), ("GET", "/health"), ("POST", "/classify/")):
+        resp = unauth_client.request(method, path)
+        assert resp.status_code == 401
+        body = resp.json()
+        assert body["success"] is False
+        assert body["status"] == 401
+        assert "Invalid or missing API key" in body["message"]
+
+
+def test_rejects_invalid_api_key():
+    bad_client = TestClient(app, headers={"X-API-Key": "wrong-key"})
+    resp = bad_client.get("/health")
+    assert resp.status_code == 401
+    assert resp.json()["success"] is False
+
+
+def test_fails_closed_when_server_api_key_unset(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.delenv("API_KEY", raising=False)
+    unauth_client = TestClient(app, headers={"X-API-Key": TEST_API_KEY})
+    resp = unauth_client.get("/health")
+    assert resp.status_code == 503
+    assert resp.json()["success"] is False
+    assert "not configured" in resp.json()["message"]
+
+
+def test_cors_preflight_allowed_without_api_key():
+    unauth_client = TestClient(app)
+    resp = unauth_client.options(
+        "/classify/",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "x-api-key",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
 
 def test_root_and_health_endpoints(client: TestClient, monkeypatch: pytest.MonkeyPatch):

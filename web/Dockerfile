@@ -28,9 +28,7 @@ CMD ["npm", "run", "dev"]
 
 FROM deps AS builder
 
-ARG NEXT_PUBLIC_CLASSIFICATION_URL
-ENV NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_CLASSIFICATION_URL} \
-    NODE_ENV=production
+ENV NODE_ENV=production
 
 COPY public ./public
 COPY src ./src

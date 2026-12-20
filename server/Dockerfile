@@ -68,6 +68,6 @@ LABEL org.opencontainers.image.source="https://github.com/NotHydra/indonesian-em
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.getenv(\"PORT\", \"3001\")}/api/health', timeout=3)" || exit 1
+    CMD python -c "import os, urllib.request; req = urllib.request.Request(f'http://127.0.0.1:{os.getenv(\"PORT\", \"3001\")}/api/health', headers={'X-API-Key': os.getenv('API_KEY', '')}); urllib.request.urlopen(req, timeout=3)" || exit 1
 
 CMD ["sh", "-c", "exec uvicorn main:app --app-dir src --host 0.0.0.0 --port ${PORT:-3001} --workers ${UVICORN_WORKERS:-1} --proxy-headers --forwarded-allow-ips='*'"]

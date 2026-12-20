@@ -1,11 +1,13 @@
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from model_manager import model_manager
 from models.classify.controller import router as classify_router
+from utilities.auth import verify_api_key
 from utilities.history import HistoryLogger
 
 load_dotenv()
@@ -27,7 +29,20 @@ def _get_cors_origins() -> list[str]:
     return origins or _DEFAULT_CORS_ORIGINS
 
 
-app: FastAPI = FastAPI(root_path="/api")
+app: FastAPI = FastAPI(root_path="/api", dependencies=[Depends(verify_api_key)])
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "status": exc.status_code,
+            "message": str(exc.detail),
+            "data": None,
+        },
+    )
 
 app.add_middleware(
     CORSMiddleware,

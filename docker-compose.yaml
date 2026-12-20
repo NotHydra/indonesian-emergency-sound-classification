@@ -21,7 +21,8 @@ services:
 
         environment:
             - PORT=${WEB_PORT:-3000}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
+            - CLASSIFICATION_API_URL=${CLASSIFICATION_API_URL:-http://server-development:${SERVER_PORT:-3001}/api/classify/}
+            - CLASSIFICATION_API_KEY=${CLASSIFICATION_API_KEY:-${API_KEY:-}}
 
         volumes:
             - ./web/src:/app/src
@@ -47,8 +48,6 @@ services:
         build:
             context: ./web
             target: production
-            args:
-                NEXT_PUBLIC_CLASSIFICATION_URL: ${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
 
         env_file:
             - path: .env
@@ -56,7 +55,8 @@ services:
 
         environment:
             - PORT=${WEB_PORT:-3000}
-            - NEXT_PUBLIC_CLASSIFICATION_URL=${NEXT_PUBLIC_WEB_CLASSIFICATION_URL:-http://localhost:3001/api/classify}
+            - CLASSIFICATION_API_URL=${CLASSIFICATION_API_URL:-http://server-production:${SERVER_PORT:-3001}/api/classify/}
+            - CLASSIFICATION_API_KEY=${CLASSIFICATION_API_KEY:-${API_KEY:-}}
 
         depends_on:
             server-production:
@@ -71,7 +71,7 @@ services:
         logging: *default-logging
 
         ports:
-            - "${WEB_PORT:-3000}:${WEB_PORT:-3000}"
+            - "${BIND_HOST:-127.0.0.1}:${WEB_PORT:-3000}:${WEB_PORT:-3000}"
 
         networks:
             - app_network
@@ -94,8 +94,10 @@ services:
 
         environment:
             - PORT=${SERVER_PORT:-3001}
+            - API_KEY=${API_KEY:-}
             - CORS_ORIGINS=${CORS_ORIGINS:-}
             - MODEL_PATH=${MODEL_PATH:-/app/model.h5}
+            - IP_HASH_SALT=${IP_HASH_SALT:-}
 
         volumes:
             - ./server/src:/app/src
@@ -132,9 +134,11 @@ services:
 
         environment:
             - PORT=${SERVER_PORT:-3001}
+            - API_KEY=${API_KEY:-}
             - CORS_ORIGINS=${CORS_ORIGINS:-}
             - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
             - MODEL_PATH=${MODEL_PATH:-/app/model.h5}
+            - IP_HASH_SALT=${IP_HASH_SALT:-}
 
         volumes:
             - server_data:/app/data
@@ -150,7 +154,7 @@ services:
         logging: *default-logging
 
         ports:
-            - "${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
+            - "${BIND_HOST:-127.0.0.1}:${SERVER_PORT:-3001}:${SERVER_PORT:-3001}"
 
         networks:
             - app_network
