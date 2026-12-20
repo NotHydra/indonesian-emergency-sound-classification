@@ -1,9 +1,11 @@
 "use client";
 
+import { SampleAudioPicker } from "@/components/SampleAudioPicker";
+import { SAMPLE_AUDIO_FILES, SampleAudioItem } from "@/data/sampleAudio";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import axios from "axios";
 import Head from "next/head";
-import { ChangeEvent, DragEvent, useCallback, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useCallback, useEffect, useRef, useState } from "react";
 
 // Types
 interface ClassificationResult {
@@ -26,21 +28,10 @@ const MAX_FILE_SIZE_MB = 10;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 const MAX_RECORDING_DURATION = 15;
 const ALLOWED_EXTENSIONS = [".wav", ".mp3", ".webm", ".ogg", ".m4a"];
-const ALLOWED_MIME_TYPES = [
-    "audio/wav",
-    "audio/x-wav",
-    "audio/wave",
-    "audio/mpeg",
-    "audio/mp3",
-    "audio/webm",
-    "audio/ogg",
-    "audio/x-m4a",
-    "audio/mp4",
-];
+const ALLOWED_MIME_TYPES = ["audio/wav", "audio/x-wav", "audio/wave", "audio/mpeg", "audio/mp3", "audio/webm", "audio/ogg", "audio/x-m4a", "audio/mp4"];
 
 export default function Home(): JSX.Element {
-    const classificationURL: string =
-        process.env.NEXT_PUBLIC_CLASSIFICATION_URL || "http://localhost:3001/api/classify";
+    const classificationURL: string = process.env.NEXT_PUBLIC_CLASSIFICATION_URL || "http://localhost:3001/api/classify";
 
     // Tab state
     const [activeTab, setActiveTab] = useState<TabType>("upload");
@@ -48,8 +39,26 @@ export default function Home(): JSX.Element {
     // File upload state
     const [file, setFile] = useState<File | null>(null);
     const [fileName, setFileName] = useState<string>("");
+    const [selectedSampleId, setSelectedSampleId] = useState<string | null>(null);
+    const [loadingSampleId, setLoadingSampleId] = useState<string | null>(null);
+    const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | null>(null);
     const [isDragOver, setIsDragOver] = useState<boolean>(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Manage object URL for uploaded/selected audio preview
+    useEffect(() => {
+        if (!file) {
+            setUploadPreviewUrl(null);
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        setUploadPreviewUrl(objectUrl);
+
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [file]);
 
     // Recording state
     const {
@@ -117,7 +126,7 @@ export default function Home(): JSX.Element {
     };
 
     // File handlers
-    const handleFileSelect = useCallback((selectedFile: File) => {
+    const handleFileSelect = useCallback((selectedFile: File, sampleId: string | null = null) => {
         const validationError = validateFile(selectedFile);
         if (validationError) {
             setError(validationError);
@@ -126,8 +135,39 @@ export default function Home(): JSX.Element {
 
         setFile(selectedFile);
         setFileName(truncateFileName(selectedFile.name));
+        setSelectedSampleId(sampleId);
         setError(null);
     }, []);
+
+    const handleSelectSample = useCallback(
+        async (sample: SampleAudioItem): Promise<void> => {
+            try {
+                setLoadingSampleId(sample.id);
+                setError(null);
+
+                const response = await fetch(sample.url);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const blob = await response.blob();
+                const sampleFile = new File([blob], sample.fileName, {
+                    type: sample.mimeType || blob.type || "audio/wav",
+                });
+
+                if (fileInputRef.current) {
+                    fileInputRef.current.value = "";
+                }
+
+                handleFileSelect(sampleFile, sample.id);
+            } catch {
+                setError(`Failed to load sample "${sample.title}". Please try again.`);
+            } finally {
+                setLoadingSampleId(null);
+            }
+        },
+        [handleFileSelect]
+    );
 
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>): void => {
         const files = event.target.files;
@@ -163,6 +203,7 @@ export default function Home(): JSX.Element {
     const clearFile = (): void => {
         setFile(null);
         setFileName("");
+        setSelectedSampleId(null);
         setError(null);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
@@ -245,18 +286,13 @@ export default function Home(): JSX.Element {
     };
 
     // Check if submit is enabled
-    const canSubmit =
-        !isLoading &&
-        ((activeTab === "upload" && file !== null) || (activeTab === "record" && audioBlob !== null));
+    const canSubmit = !isLoading && ((activeTab === "upload" && file !== null) || (activeTab === "record" && audioBlob !== null));
 
     return (
         <>
             <Head>
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
-                <meta
-                    name="description"
-                    content="Classify emergency sounds using AI. Upload or record audio to detect ambulance sirens."
-                />
+                <meta name="description" content="Classify emergency sounds using AI. Upload or record audio to detect ambulance sirens." />
                 <title>Indonesian Emergency Sound Classification</title>
             </Head>
 
@@ -274,10 +310,7 @@ export default function Home(): JSX.Element {
                         <div className="main-card">
                             {/* Tab Navigation */}
                             <div className="tab-navigation">
-                                <button
-                                    className={`tab-button ${activeTab === "upload" ? "active" : ""}`}
-                                    onClick={() => setActiveTab("upload")}
-                                >
+                                <button className={`tab-button ${activeTab === "upload" ? "active" : ""}`} onClick={() => setActiveTab("upload")}>
                                     <i className="fas fa-file-audio"></i>
                                     <span>Upload File</span>
                                 </button>
@@ -323,7 +356,10 @@ export default function Home(): JSX.Element {
 
                                         {file ? (
                                             <>
-                                                <p className="upload-text">File selected</p>
+                                                <p className="upload-text">
+                                                    {selectedSampleId ? "Sample audio loaded" : "File selected"}
+                                                    {selectedSampleId && <span className="sample-selected-tag">Sample</span>}
+                                                </p>
                                                 <div className="file-name-display">{fileName}</div>
                                             </>
                                         ) : (
@@ -334,14 +370,33 @@ export default function Home(): JSX.Element {
                                         )}
                                     </div>
 
+                                    {file && uploadPreviewUrl && (
+                                        <div className="audio-preview upload-audio-preview">
+                                            <div className="audio-preview-label">
+                                                <i className="fas fa-play-circle"></i>
+                                                <span>Preview Selected Audio</span>
+                                            </div>
+                                            <audio controls src={uploadPreviewUrl} />
+                                        </div>
+                                    )}
+
                                     {file && (
                                         <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
-                                            <button className="btn-secondary" onClick={clearFile} style={{ flex: 1 }}>
+                                            <button type="button" className="btn-secondary" onClick={clearFile} style={{ flex: 1 }}>
                                                 <i className="fas fa-times"></i>
                                                 <span>Clear</span>
                                             </button>
                                         </div>
                                     )}
+
+                                    <SampleAudioPicker
+                                        samples={SAMPLE_AUDIO_FILES}
+                                        selectedSampleId={selectedSampleId}
+                                        loadingSampleId={loadingSampleId}
+                                        disabled={isLoading}
+                                        onSelectSample={handleSelectSample}
+                                        onPreviewError={setError}
+                                    />
                                 </div>
                             )}
 
@@ -357,9 +412,7 @@ export default function Home(): JSX.Element {
                                         <>
                                             <div className="recording-indicator">
                                                 <div className={`recording-circle ${isRecording ? "is-recording" : ""}`}>
-                                                    <i
-                                                        className={`fas fa-microphone recording-icon ${isRecording ? "is-recording" : ""}`}
-                                                    ></i>
+                                                    <i className={`fas fa-microphone recording-icon ${isRecording ? "is-recording" : ""}`}></i>
                                                 </div>
 
                                                 <div>
@@ -367,11 +420,7 @@ export default function Home(): JSX.Element {
                                                         {formatDuration(recordingDuration)} / {formatDuration(MAX_RECORDING_DURATION)}
                                                     </div>
                                                     <div className="recording-timer-label">
-                                                        {isRecording
-                                                            ? "Recording..."
-                                                            : audioBlob
-                                                              ? "Recording complete"
-                                                              : "Ready to record"}
+                                                        {isRecording ? "Recording..." : audioBlob ? "Recording complete" : "Ready to record"}
                                                     </div>
                                                 </div>
                                             </div>
@@ -442,9 +491,7 @@ export default function Home(): JSX.Element {
                                 <i className={`fas ${result.isAmbulance ? "fa-ambulance" : "fa-volume-mute"}`}></i>
                             </div>
 
-                            <h2 className="result-title">
-                                {result.isAmbulance ? "Ambulance Siren Detected!" : "No Ambulance Siren"}
-                            </h2>
+                            <h2 className="result-title">{result.isAmbulance ? "Ambulance Siren Detected!" : "No Ambulance Siren"}</h2>
 
                             <p className="result-message">
                                 {result.isAmbulance
@@ -460,9 +507,7 @@ export default function Home(): JSX.Element {
                                         style={{ width: `${result.confidence * 100}%` }}
                                     ></div>
                                 </div>
-                                <div className={`confidence-value ${getConfidenceLevel(result.confidence)}`}>
-                                    {result.confidencePercent}
-                                </div>
+                                <div className={`confidence-value ${getConfidenceLevel(result.confidence)}`}>{result.confidencePercent}</div>
                             </div>
 
                             <button className="btn-secondary" onClick={handleCloseResult} style={{ width: "100%" }}>
