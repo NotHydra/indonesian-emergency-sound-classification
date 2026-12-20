@@ -41,3 +41,34 @@ $ docker compose --profile production up --build
 
 $ docker compose --profile production up
 ```
+
+## Testing & Verification
+
+### 1. Run Full Verification Suite
+
+```bash
+# Run backend pytest (auto-includes real model.h5 inference tests when present)
+# + frontend typecheck, ESLint, Prettier check, and Vitest unit/component tests
+$ ./scripts/verify.sh
+
+# Fast CI mode (skip model.h5 tests)
+$ ./scripts/verify.sh --no-model
+
+# Include Next.js production build and live full-stack smoke test
+$ ./scripts/verify.sh --build --live
+```
+
+### 2. Run Individual Suites
+
+```bash
+# Backend (install dev deps once into server/.venv)
+$ uv pip install --python server/.venv/bin/python -r server/requirements-dev.txt
+$ cd server && .venv/bin/pytest -v
+
+# Frontend
+$ cd website && yarn verify   # typecheck + lint + format:check + vitest
+$ cd website && yarn test     # vitest only
+
+# Live smoke verification against running API (:3001) and Website (:3000)
+$ python3 scripts/smoke_e2e.py
+```
