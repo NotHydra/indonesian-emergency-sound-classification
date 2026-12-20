@@ -1,11 +1,11 @@
-interface Response<DataType = null> {
+export interface ApiResponse<DataType = null> {
     success: boolean;
     status: number;
     message: string;
     data: DataType;
 }
 
-interface ClassificationResult {
+export interface ClassificationResult {
     isAmbulance: boolean;
     confidence: number;
     confidencePercent: string;

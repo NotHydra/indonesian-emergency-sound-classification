@@ -3,24 +3,11 @@
 import { SampleAudioPicker } from "@/components/SampleAudioPicker";
 import { SAMPLE_AUDIO_FILES, SampleAudioItem } from "@/data/sampleAudio";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { ApiResponse, ClassificationResult } from "@/types/response";
 import { collectSubmitterMetadata, SubmissionInputSource } from "@/utilities/submitterMetadata";
 import axios from "axios";
 import Head from "next/head";
 import { ChangeEvent, DragEvent, SyntheticEvent, useCallback, useEffect, useRef, useState } from "react";
-
-// Types
-interface ClassificationResult {
-    isAmbulance: boolean;
-    confidence: number;
-    confidencePercent: string;
-}
-
-interface ApiResponse {
-    success: boolean;
-    status: number;
-    message: string;
-    data: ClassificationResult | null;
-}
 
 type TabType = "upload" | "record";
 
@@ -331,7 +318,7 @@ export default function Home(): JSX.Element {
             formData.append("file", audioData, audioFileName);
             formData.append("metadata", JSON.stringify(metadata));
 
-            const response = await axios.post<ApiResponse>(classificationURL, formData, {
+            const response = await axios.post<ApiResponse<ClassificationResult | null>>(classificationURL, formData, {
                 headers: {
                     "Content-Type": "multipart/form-data",
                 },
